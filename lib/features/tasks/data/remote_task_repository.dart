@@ -1,6 +1,10 @@
+import 'package:dio/dio.dart';
+
+import '../../../core/task_failure.dart';
 import '../domain/task.dart';
 import 'task_api_service.dart';
 import 'task_repository.dart';
+
 
 class RemoteTaskRepository implements TaskRepository {
   RemoteTaskRepository(this._apiService);
@@ -11,8 +15,30 @@ class RemoteTaskRepository implements TaskRepository {
 
   @override
   Future<List<Task>> getTasks() async {
-    _tasks = await _apiService.getTasks();
-    return List.unmodifiable(_tasks);
+    try {
+      _tasks = await _apiService.getTasks();
+
+      return List.unmodifiable(_tasks);
+    } on DioException catch (error) {
+      // Tiempo de espera agotado
+      if (error.type == DioExceptionType.connectionTimeout ||
+          error.type == DioExceptionType.receiveTimeout ||
+          error.type == DioExceptionType.sendTimeout) {
+        throw const TaskFailure('El servidor tardó demasiado.');
+      }
+
+      // Respuesta HTTP del servidor
+      if (error.response?.statusCode != null) {
+        throw TaskFailure(
+          'La API respondió con HTTP ${error.response!.statusCode}.',
+        );
+      }
+
+      // Problemas de conexión
+      throw const TaskFailure('Revisa tu conexión a internet.');
+    } on FormatException {
+      throw const TaskFailure('La API devolvió datos inesperados.');
+    }
   }
 
   @override
@@ -49,6 +75,7 @@ class RemoteTaskRepository implements TaskRepository {
   @override
   Future<void> updateTask(Task task) async {
     await _apiService.updateTask(task);
+
     save(task);
   }
 

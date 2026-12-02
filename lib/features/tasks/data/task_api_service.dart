@@ -19,10 +19,10 @@ class TaskApiService {
 
   // GET: consultar tareas
   Future<List<Task>> getTasks() async {
-    final response = await _dio.get<List<dynamic>>(
-      '/todos',
-      queryParameters: {'userId': userId},
-    );
+  final response = await _dio.get<List<dynamic>>(
+  '/todos',
+  queryParameters: {'userId': userId},
+);
 
     debugPrint('GET /todos → HTTP ${response.statusCode}');
 

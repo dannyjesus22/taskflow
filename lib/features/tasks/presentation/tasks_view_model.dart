@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/task_failure.dart';
 import '../data/task_repository.dart';
 import '../domain/task.dart';
 
@@ -11,12 +12,15 @@ class TasksViewModel extends ChangeNotifier {
   List<Task> _tasks = [];
 
   bool isLoading = false;
+  bool isSaving = false;
+
   String? errorMessage;
 
   List<Task> get tasks => List.unmodifiable(_tasks);
 
   bool get isEmpty => !isLoading && errorMessage == null && _tasks.isEmpty;
 
+  // GET: cargar tareas y controlar errores
   Future<void> loadTasks() async {
     if (isLoading) return;
 
@@ -26,10 +30,13 @@ class TasksViewModel extends ChangeNotifier {
 
     try {
       _tasks = await _repository.getTasks();
+    } on TaskFailure catch (failure) {
+      _tasks = [];
+      errorMessage = failure.message;
     } catch (error) {
       _tasks = [];
-      errorMessage = 'No se pudieron cargar las tareas.';
-      debugPrint('Error al cargar tareas: $error');
+      errorMessage = 'Ocurrió un problema inesperado.';
+      debugPrint('Error inesperado: $error');
     } finally {
       isLoading = false;
       notifyListeners();
@@ -52,32 +59,60 @@ class TasksViewModel extends ChangeNotifier {
     String description,
     String priority,
   ) async {
-    final created = await _repository.createTask(title, description, priority);
+    if (isSaving) return;
 
-    _tasks = [..._tasks, created];
-
+    isSaving = true;
     notifyListeners();
+
+    try {
+      final created = await _repository.createTask(
+        title,
+        description,
+        priority,
+      );
+
+      _tasks = [..._tasks, created];
+    } finally {
+      isSaving = false;
+      notifyListeners();
+    }
   }
 
   // PATCH: actualizar tarea
   Future<void> updateTask(Task task) async {
-    await _repository.updateTask(task);
+    if (isSaving) return;
 
-    _tasks = [
-      for (final item in _tasks)
-        if (item.id == task.id) task else item,
-    ];
-
+    isSaving = true;
     notifyListeners();
+
+    try {
+      await _repository.updateTask(task);
+
+      _tasks = [
+        for (final item in _tasks)
+          if (item.id == task.id) task else item,
+      ];
+    } finally {
+      isSaving = false;
+      notifyListeners();
+    }
   }
 
   // DELETE: eliminar tarea
   Future<void> deleteTask(int id) async {
-    await _repository.deleteTask(id);
+    if (isSaving) return;
 
-    _tasks = _tasks.where((task) => task.id != id).toList();
-
+    isSaving = true;
     notifyListeners();
+
+    try {
+      await _repository.deleteTask(id);
+
+      _tasks = _tasks.where((task) => task.id != id).toList();
+    } finally {
+      isSaving = false;
+      notifyListeners();
+    }
   }
 
   // Cambiar estado de completada

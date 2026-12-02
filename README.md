@@ -71,3 +71,20 @@ Se implementaron las operaciones HTTP para gestionar tareas:
 Se utilizaron Dio, Repository y TasksViewModel para gestionar las operaciones.
 
 **Nota:** JSONPlaceholder simula las escrituras. Las operaciones POST, PATCH y DELETE devuelven respuestas de práctica, pero los cambios no persisten en el servidor después de una nueva consulta.
+
+
+
+## Sesión 11 – Manejo de errores
+
+Se implementó un manejo de errores para las solicitudes HTTP de TaskFlow.
+
+- Error de conexión: informa cuando no hay conexión a Internet.
+- Timeout: informa cuando el servidor tarda demasiado.
+- Error HTTP: identifica respuestas de error de la API.
+- Formato incorrecto: informa cuando los datos recibidos no son válidos.
+- Reintentar: permite volver a cargar las tareas.
+- isSaving: evita envíos repetidos mientras se procesa una operación.
+
+Se creó TaskFailure para mostrar mensajes comprensibles al usuario sin exponer detalles técnicos.
+
+Las operaciones HTTP se gestionan desde Repository y ViewModel, sin realizar solicitudes desde los widgets.
