@@ -57,3 +57,17 @@ TaskFlow consulta las tareas a JSONPlaceholder, una API pública de datos de pru
 
 Recorrido de los datos: `main.dart` → `TasksViewModel` → `RemoteTaskRepository` →
 `TaskApiService` (Dio, GET) → `Task.fromJson()` → `notifyListeners()` → lista y detalle.
+
+
+## Sesión 10 – Operaciones CRUD
+
+Se implementaron las operaciones HTTP para gestionar tareas:
+
+- POST: crear tareas.
+- GET: consultar tareas.
+- PATCH: actualizar el título de una tarea.
+- DELETE: eliminar tareas con confirmación.
+
+Se utilizaron Dio, Repository y TasksViewModel para gestionar las operaciones.
+
+**Nota:** JSONPlaceholder simula las escrituras. Las operaciones POST, PATCH y DELETE devuelven respuestas de práctica, pero los cambios no persisten en el servidor después de una nueva consulta.

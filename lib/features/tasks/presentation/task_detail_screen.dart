@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'tasks_view_model.dart';
@@ -31,7 +32,10 @@ class TaskDetailScreen extends StatelessWidget {
                   task.isCompleted ? 'Estado: completada' : 'Estado: pendiente',
                 ),
                 Text('Usuario: ${task.userId}'),
+
                 const SizedBox(height: 24),
+
+                // Cambiar estado
                 ElevatedButton(
                   onPressed: () {
                     context.read<TasksViewModel>().toggleCompleted(task.id);
@@ -41,6 +45,132 @@ class TaskDetailScreen extends StatelessWidget {
                         ? 'Marcar como pendiente'
                         : 'Marcar como completada',
                   ),
+                ),
+
+                const SizedBox(height: 12),
+
+                // Editar título con PATCH
+                ElevatedButton.icon(
+                  onPressed: () async {
+                    final controller = TextEditingController(text: task.title);
+
+                    final newTitle = await showDialog<String>(
+                      context: context,
+                      builder: (dialogContext) {
+                        return AlertDialog(
+                          title: const Text('Editar título'),
+                          content: TextField(
+                            controller: controller,
+                            decoration: const InputDecoration(
+                              labelText: 'Título',
+                            ),
+                          ),
+                          actions: [
+                            TextButton(
+                              onPressed: () {
+                                Navigator.pop(dialogContext);
+                              },
+                              child: const Text('Cancelar'),
+                            ),
+                            FilledButton(
+                              onPressed: () {
+                                Navigator.pop(
+                                  dialogContext,
+                                  controller.text.trim(),
+                                );
+                              },
+                              child: const Text('Guardar'),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+
+                    controller.dispose();
+
+                    if (!context.mounted ||
+                        newTitle == null ||
+                        newTitle.length < 3) {
+                      return;
+                    }
+
+                    try {
+                      await context.read<TasksViewModel>().updateTask(
+                        task.copyWith(title: newTitle),
+                      );
+
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(content: Text('Tarea actualizada')),
+                        );
+                      }
+                    } catch (error) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('No se pudo actualizar'),
+                          ),
+                        );
+                      }
+                    }
+                  },
+                  icon: const Icon(Icons.edit),
+                  label: const Text('Editar título'),
+                ),
+
+                const SizedBox(height: 12),
+
+                // Eliminar tarea con DELETE
+                ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.red,
+                    foregroundColor: Colors.white,
+                  ),
+                  onPressed: () async {
+                    final confirmed = await showDialog<bool>(
+                      context: context,
+                      builder: (dialogContext) {
+                        return AlertDialog(
+                          title: const Text('Eliminar tarea'),
+                          content: Text('¿Eliminar ${task.title}?'),
+                          actions: [
+                            TextButton(
+                              onPressed: () {
+                                Navigator.pop(dialogContext, false);
+                              },
+                              child: const Text('Cancelar'),
+                            ),
+                            FilledButton(
+                              onPressed: () {
+                                Navigator.pop(dialogContext, true);
+                              },
+                              child: const Text('Eliminar'),
+                            ),
+                          ],
+                        );
+                      },
+                    );
+
+                    if (confirmed != true || !context.mounted) return;
+
+                    try {
+                      await context.read<TasksViewModel>().deleteTask(task.id);
+
+                      if (context.mounted) {
+                        context.pop();
+                      }
+                    } catch (error) {
+                      if (context.mounted) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('No se pudo eliminar la tarea'),
+                          ),
+                        );
+                      }
+                    }
+                  },
+                  icon: const Icon(Icons.delete),
+                  label: const Text('Eliminar tarea'),
                 ),
               ],
             ),

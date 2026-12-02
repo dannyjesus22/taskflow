@@ -7,15 +7,19 @@ class TasksViewModel extends ChangeNotifier {
   TasksViewModel(this._repository);
 
   final TaskRepository _repository;
+
   List<Task> _tasks = [];
+
   bool isLoading = false;
   String? errorMessage;
 
   List<Task> get tasks => List.unmodifiable(_tasks);
+
   bool get isEmpty => !isLoading && errorMessage == null && _tasks.isEmpty;
 
   Future<void> loadTasks() async {
     if (isLoading) return;
+
     isLoading = true;
     errorMessage = null;
     notifyListeners();
@@ -34,21 +38,63 @@ class TasksViewModel extends ChangeNotifier {
 
   Task? findTask(int? id) {
     if (id == null) return null;
+
     for (final task in _tasks) {
       if (task.id == id) return task;
     }
+
     return null;
   }
 
+  // POST: crear tarea
+  Future<void> createTask(
+    String title,
+    String description,
+    String priority,
+  ) async {
+    final created = await _repository.createTask(title, description, priority);
+
+    _tasks = [..._tasks, created];
+
+    notifyListeners();
+  }
+
+  // PATCH: actualizar tarea
+  Future<void> updateTask(Task task) async {
+    await _repository.updateTask(task);
+
+    _tasks = [
+      for (final item in _tasks)
+        if (item.id == task.id) task else item,
+    ];
+
+    notifyListeners();
+  }
+
+  // DELETE: eliminar tarea
+  Future<void> deleteTask(int id) async {
+    await _repository.deleteTask(id);
+
+    _tasks = _tasks.where((task) => task.id != id).toList();
+
+    notifyListeners();
+  }
+
+  // Cambiar estado de completada
   void toggleCompleted(int id) {
     final current = findTask(id);
+
     if (current == null) return;
+
     final updated = current.copyWith(isCompleted: !current.isCompleted);
+
     _repository.save(updated);
+
     _tasks = [
       for (final task in _tasks)
         if (task.id == id) updated else task,
     ];
+
     notifyListeners();
   }
 }

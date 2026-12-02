@@ -17,14 +17,17 @@ class TaskApiService {
 
   final Dio _dio;
 
+  // GET: consultar tareas
   Future<List<Task>> getTasks() async {
     final response = await _dio.get<List<dynamic>>(
       '/todos',
       queryParameters: {'userId': userId},
     );
 
-    debugPrint('GET /todos?userId=$userId → HTTP ${response.statusCode}');
+    debugPrint('GET /todos → HTTP ${response.statusCode}');
+
     final rows = response.data;
+
     if (rows == null) {
       throw const FormatException('La respuesta no contiene una lista.');
     }
@@ -33,5 +36,40 @@ class TaskApiService {
       final json = Map<String, dynamic>.from(row as Map);
       return Task.fromJson(json);
     }).toList();
+  }
+
+  // POST: crear tarea
+  Future<Task> createTask(String title) async {
+    final response = await _dio.post<Map<String, dynamic>>(
+      '/todos',
+      data: {'title': title, 'completed': false, 'userId': userId},
+    );
+
+    debugPrint('POST /todos → HTTP ${response.statusCode}');
+
+    final json = response.data;
+
+    if (json == null) {
+      throw const FormatException('Respuesta vacía.');
+    }
+
+    return Task.fromJson(json);
+  }
+
+  // PATCH: actualizar tarea
+  Future<void> updateTask(Task task) async {
+    final response = await _dio.patch(
+      '/todos/${task.id}',
+      data: {'title': task.title, 'completed': task.isCompleted},
+    );
+
+    debugPrint('PATCH /todos/${task.id} → HTTP ${response.statusCode}');
+  }
+
+  // DELETE: eliminar tarea
+  Future<void> deleteTask(int id) async {
+    final response = await _dio.delete('/todos/$id');
+
+    debugPrint('DELETE /todos/$id → HTTP ${response.statusCode}');
   }
 }
