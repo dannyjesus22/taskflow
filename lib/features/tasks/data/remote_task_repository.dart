@@ -5,7 +5,6 @@ import '../domain/task.dart';
 import 'task_api_service.dart';
 import 'task_repository.dart';
 
-
 class RemoteTaskRepository implements TaskRepository {
   RemoteTaskRepository(this._apiService);
 
